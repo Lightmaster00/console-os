@@ -1,10 +1,16 @@
+# The base image, pinned by digest by the workflow; this default is for local builds
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite-deck:stable
+
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 
 # Base image: Bazzite with Steam Gaming Mode, AMD graphics
-FROM ghcr.io/ublue-os/bazzite-deck:stable
+FROM ${BASE_IMAGE}
+# The base image's digest: the workflow rebuilds only when Bazzite publishes a new one
+ARG BASE_DIGEST=
+LABEL io.github.lightmaster00.console-os.base-digest="${BASE_DIGEST}"
 ## Other possible base images include:
 # FROM ghcr.io/ublue-os/bazzite:testing
 # FROM ghcr.io/ublue-os/aurora:stable

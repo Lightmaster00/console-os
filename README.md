@@ -5,13 +5,20 @@ in Steam Gaming Mode and is built on top of `bazzite-deck:stable`.
 
 ## Updates
 
-The image is never rebuilt on its own: the PC only gets a new version when you ask for one.
+Every 6 hours, GitHub checks whether Bazzite has published a new stable image. The image is
+rebuilt only then, or when this repository changes. A check that finds nothing new takes a
+few seconds and publishes nothing, so the PC has nothing to download.
 
-1. On GitHub, open **Actions → Build container image → Run workflow**. The new image takes
-   the latest stable Bazzite and the latest stable Borne.
-2. Wait for the green check, then run `sudo bootc upgrade` on the PC and restart it.
-   Bazzite's own updater also downloads the new version by itself after a while; it is
-   used at the next restart.
+A rebuild also takes the latest stable Borne, but Borne updates itself on the PC anyway.
+
+The PC downloads a new image in the background and uses it at the next restart. To get it
+right away: `sudo bootc upgrade`, then restart.
+
+To rebuild by hand: **Actions → Build container image → Run workflow**, with "Build even if
+Bazzite has not changed" ticked.
+
+GitHub pauses the 6-hour check after 60 days without activity in the repository: it emails
+you, and **Actions → Build container image → Enable workflow** starts it again.
 
 If something breaks, `sudo bootc rollback` and a restart bring back the previous version.
 

@@ -9,18 +9,65 @@ on:
       - main
     paths-ignore:
       - '**/README.md'
+  schedule:
+    - cron: '17 */6 * * *'  # every 6 hours: only checks, builds when Bazzite changed
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Build even if Bazzite has not changed'
+        type: boolean
+        default: false
 
 env:
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.brand_name}}-${{ inputs.stream_name }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+  # A check never stops a build in progress
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  check:
+    name: Check for a new Bazzite
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+      digest: ${{ steps.compare.outputs.digest }}
+    steps:
+      - name: Compare Bazzite with the last image
+        id: compare
+        env:
+          BASE: ghcr.io/ublue-os/bazzite-deck:stable
+          OURS: ghcr.io/${{ github.repository_owner }}/console-os:latest
+          LABEL: io.github.lightmaster00.console-os.base-digest
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          digest=$(skopeo inspect --retry-times 3 --format '{{.Digest}}' "docker://${BASE}")
+          ours=$(skopeo inspect --retry-times 3 --creds "${ACTOR}:${TOKEN}" \
+            --format "{{index .Labels \"${LABEL}\"}}" "docker://${OURS,,}" 2>/dev/null || true)
+          echo "Bazzite stable: ${digest}"
+          echo "Last image built on: ${ours:-none}"
+          build=false
+          if [ "${EVENT}" = push ] || [ "${EVENT}" = pull_request ] || [ "${FORCE}" = true ]; then
+            build=true
+          elif [ "${digest}" != "${ours}" ]; then
+            build=true
+          fi
+          echo "Build: ${build}"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "build=${build}" >> "$GITHUB_OUTPUT"
+
   build_push:
     name: Build and push image
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-26.04
 
     permissions:
@@ -67,6 +114,9 @@ jobs:
       # This actually builds the container image
       - name: Build Image
         id: build-image
+        env:
+          BASE_IMAGE: ghcr.io/ublue-os/bazzite-deck@${{ needs.check.outputs.digest }}
+          BASE_DIGEST: ${{ needs.check.outputs.digest }}
         run: |
           just build \
             ${IMAGE_NAME} \
