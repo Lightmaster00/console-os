@@ -1,7 +1,18 @@
 # console-os
 
 A [Bazzite](https://bazzite.gg) image for a living-room PC with AMD graphics. It starts
-in Steam Gaming Mode and is rebuilt every day on top of `bazzite-deck:stable`.
+in Steam Gaming Mode and is built on top of `bazzite-deck:stable`.
+
+## Updates
+
+The image is never rebuilt on its own: the PC only gets a new version when you ask for one.
+
+1. On GitHub, open **Actions → Build container image → Run workflow**. The new image takes
+   the latest stable Bazzite and the latest stable Borne.
+2. Wait for the green check, then restart the PC twice: the first restart downloads the
+   update, the second one starts on it. Or run `sudo bootc upgrade`, then restart once.
+
+If something breaks, `sudo bootc rollback` and a restart bring back the previous version.
 
 ## What it adds
 
