@@ -10,8 +10,9 @@ in Steam Gaming Mode and is rebuilt every day on top of `bazzite-deck:stable`.
 - **Wake from sleep**: the Bluetooth adapter and paired controllers may wake the PC.
   This depends on the adapter, and does not work when the PC is fully off.
 - **Controllers turn off with the PC**: they are disconnected at shutdown.
-- **FUSE**, needed by [Borne](https://github.com/Lightmaster00/borne) to play from the
-  network. Borne itself is installed separately and updates itself.
+- **[Borne](https://github.com/Lightmaster00/borne)**, installed in the user's home at
+  first login and added to Steam once a Steam account is signed in. It then updates
+  itself. FUSE is included to play from the network.
 
 ## Install
 
@@ -23,6 +24,9 @@ systemctl reboot
 ```
 
 After pairing a new controller: `sudo systemctl restart console-controllers`
+
+If you uninstall Borne, it stays uninstalled. To get it back, run
+`/usr/share/console-os/Borne/install.sh`.
 
 Go back to the previous version: `sudo bootc rollback`, then reboot.
 

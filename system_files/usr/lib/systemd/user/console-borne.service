@@ -1,0 +1,10 @@
+[Unit]
+Description=Install Borne and add it to Steam
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/console-borne
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

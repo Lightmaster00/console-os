@@ -1,0 +1,27 @@
+#!/bin/sh
+# Installs Borne in the user's home at first login, then adds it to Steam once a
+# Steam account exists. Each step is done once: Borne updates itself afterwards,
+# and stays uninstalled if the user removes it.
+
+SRC="${BORNE_SRC:-/usr/share/console-os/Borne}"
+DEST="$HOME/.local/opt/Borne"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/console-os"
+
+# Regular users only (not the login screen's account)
+[ "$(id -u)" -ge 1000 ] || exit 0
+mkdir -p "$STATE" || exit 1
+
+if [ ! -e "$STATE/borne-installed" ]; then
+    if [ ! -x "$DEST/bin/borne" ]; then
+        "$SRC/install.sh" || exit 1
+    fi
+    touch "$STATE/borne-installed"
+fi
+
+[ -x "$DEST/bin/borne" ] || exit 0
+
+# Fails while Steam is open or before the first Steam sign-in: tried again at next login
+if [ ! -e "$STATE/borne-in-steam" ] && "$DEST/bin/borne" --add-to-steam; then
+    touch "$STATE/borne-in-steam"
+fi
+exit 0
