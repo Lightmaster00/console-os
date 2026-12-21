@@ -9,8 +9,9 @@ The image is never rebuilt on its own: the PC only gets a new version when you a
 
 1. On GitHub, open **Actions → Build container image → Run workflow**. The new image takes
    the latest stable Bazzite and the latest stable Borne.
-2. Wait for the green check, then restart the PC twice: the first restart downloads the
-   update, the second one starts on it. Or run `sudo bootc upgrade`, then restart once.
+2. Wait for the green check, then run `sudo bootc upgrade` on the PC and restart it.
+   Bazzite's own updater also downloads the new version by itself after a while; it is
+   used at the next restart.
 
 If something breaks, `sudo bootc rollback` and a restart bring back the previous version.
 
