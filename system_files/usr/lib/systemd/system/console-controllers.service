@@ -1,0 +1,15 @@
+[Unit]
+Description=Bluetooth controller setup (Switch Pro, wake, power off)
+Wants=bluetooth.service
+After=bluetooth.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/console-controllers start
+ExecStop=/usr/libexec/console-controllers stop
+TimeoutStartSec=60
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

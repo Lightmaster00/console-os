@@ -1,0 +1,48 @@
+#!/bin/sh
+# Bluetooth controller setup: stable Switch Pro connections, wake from sleep,
+# and controllers that turn off with the PC.
+
+SYS_BT="${SYS_BT:-/sys/class/bluetooth}"
+
+each_device() { # each_device <Paired|Connected>
+    bluetoothctl devices "$1" | awk '$1 == "Device" { print $2 }'
+}
+
+case "$1" in
+start)
+    for _ in $(seq 20); do
+        [ -e "$SYS_BT/hci0" ] && break
+        sleep 1
+    done
+    if [ ! -e "$SYS_BT/hci0" ]; then
+        echo "No Bluetooth adapter found"
+        exit 0
+    fi
+
+    # Let the Bluetooth adapter wake the PC from sleep
+    wakeup="$SYS_BT/hci0/device/../power/wakeup"
+    if [ -w "$wakeup" ]; then
+        echo enabled >"$wakeup"
+    else
+        echo "This Bluetooth adapter cannot wake the PC"
+    fi
+
+    # Switch Pro Controllers drop out less when the adapter is called Nintendo
+    # https://github.com/ValveSoftware/steam-for-linux/issues/7631
+    bluetoothctl system-alias Nintendo
+
+    for mac in $(each_device Paired); do
+        bluetoothctl wake "$mac" on || true
+    done
+    ;;
+stop)
+    for mac in $(each_device Connected); do
+        bluetoothctl disconnect "$mac" || true
+    done
+    ;;
+*)
+    echo "Usage: $0 start|stop" >&2
+    exit 2
+    ;;
+esac
+exit 0
