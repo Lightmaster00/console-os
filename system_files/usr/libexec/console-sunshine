@@ -1,7 +1,15 @@
 #!/bin/sh
-# Sunshine settings for Steam Gaming Mode, written once: changes made later in
-# Sunshine's own page are kept.
+# Sunshine settings for Steam Gaming Mode and for its page opened from another
+# computer at https://<hostname>.local:47990. Each setting is added only if it is
+# missing: changes made later in Sunshine's own page are kept.
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/sunshine/sunshine.conf"
-[ -e "$conf" ] && exit 0
 mkdir -p "$(dirname "$conf")"
-printf 'capture = kms\nsystem_tray = disabled\n' >"$conf"
+touch "$conf"
+
+add() { # add <setting> <value>
+    grep -q "^[[:space:]]*$1[[:space:]]*=" "$conf" || printf '%s = %s\n' "$1" "$2" >>"$conf"
+}
+
+add capture kms
+add system_tray disabled
+add csrf_allowed_origins "https://$(hostname).local:47990"
