@@ -35,13 +35,16 @@ start)
         bluetoothctl wake "$mac" on || true
     done
     ;;
-stop)
+stop | suspend)
+    # Turns the controllers off: they would otherwise stay on, and their stale link
+    # stops them reconnecting after sleep. Pressing HOME then reconnects them (and
+    # can wake the PC).
     for mac in $(each_device Connected); do
         bluetoothctl disconnect "$mac" || true
     done
     ;;
 *)
-    echo "Usage: $0 start|stop" >&2
+    echo "Usage: $0 start|stop|suspend" >&2
     exit 2
     ;;
 esac

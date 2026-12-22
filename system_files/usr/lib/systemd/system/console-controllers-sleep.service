@@ -1,0 +1,13 @@
+[Unit]
+Description=Turn Bluetooth controllers off before sleep
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/console-controllers suspend
+TimeoutStartSec=10
+
+[Install]
+WantedBy=sleep.target

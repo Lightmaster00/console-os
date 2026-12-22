@@ -21,4 +21,5 @@ tar xzf "/tmp/borne/${BORNE_TAR}" --no-same-owner -C /usr/share/console-os
 test -x /usr/share/console-os/Borne/install.sh
 
 systemctl enable console-controllers.service
+systemctl enable console-controllers-sleep.service
 systemctl --global enable console-borne.service
