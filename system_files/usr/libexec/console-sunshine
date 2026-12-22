@@ -12,4 +12,6 @@ add() { # add <setting> <value>
 
 add capture kms
 add system_tray disabled
+# The Vulkan encoder Sunshine picks on AMD gives a black screen: use VA-API
+add encoder vaapi
 add csrf_allowed_origins "https://$(hostname).local:47990"
