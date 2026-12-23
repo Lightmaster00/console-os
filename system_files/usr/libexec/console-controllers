@@ -4,6 +4,27 @@
 
 SYS_BT="${SYS_BT:-/sys/class/bluetooth}"
 
+SYS_HIDRAW="${SYS_HIDRAW:-/sys/class/hidraw}"
+DEV="${DEV:-/dev}"
+
+# Puts Nintendo controllers (Joy-Con, Pro Controller) to sleep, as a Switch does:
+# subcommand 0x06 "set HCI state" with 0x00 "disconnect and sleep", sent as a
+# 49-byte output report 0x01 with a neutral rumble.
+sleep_nintendo() {
+    for uevent in "$SYS_HIDRAW"/hidraw*/device/uevent; do
+        [ -r "$uevent" ] || continue
+        case "$(grep '^HID_ID=' "$uevent")" in
+            HID_ID=0005:0000057E:0000200[679]) ;;
+            *) continue ;;
+        esac
+        node="$DEV/$(basename "$(dirname "$(dirname "$uevent")")")"
+        printf '\001\000\000\001\100\100\000\001\100\100\006\000%s' \
+            "$(head -c 37 /dev/zero | tr '\0' ' ')" |
+            tr ' ' '\0' | dd of="$node" bs=49 count=1 iflag=fullblock 2>/dev/null &&
+            echo "Put $node to sleep"
+    done
+}
+
 each_device() { # each_device <Paired|Connected>
     bluetoothctl devices "$1" | awk '$1 == "Device" { print $2 }'
 }
@@ -36,9 +57,11 @@ start)
     done
     ;;
 stop | suspend)
-    # Turns the controllers off: they would otherwise stay on, and their stale link
-    # stops them reconnecting after sleep. Pressing HOME then reconnects them (and
-    # can wake the PC).
+    # Turns the controllers off: a Switch Pro Controller that is only disconnected
+    # stays on, and its stale link stops it reconnecting after sleep. Pressing HOME
+    # then reconnects it (and can wake the PC).
+    sleep_nintendo
+    sleep 1
     for mac in $(each_device Connected); do
         bluetoothctl disconnect "$mac" || true
     done
