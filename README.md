@@ -30,6 +30,7 @@ If something breaks, `sudo bootc rollback` and a restart bring back the previous
 - **Wake from sleep**: the Bluetooth adapter and paired controllers may wake the PC.
   This depends on the adapter, and does not work when the PC is fully off.
 - **Controllers turn off with the PC**: they are disconnected at shutdown.
+- **Sound over HDMI**: a larger sound buffer (43 ms), against cuts in games and videos.
 - **[Borne](https://github.com/Lightmaster00/borne)**, installed in the user's home at
   first login and added to Steam once a Steam account is signed in. It then updates
   itself. FUSE is included to play from the network.
