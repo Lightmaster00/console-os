@@ -25,7 +25,8 @@ If something breaks, `sudo bootc rollback` and a restart bring back the previous
 ## What it adds
 
 - **Switch Pro Controllers**: the Bluetooth adapter is named "Nintendo", a known
-  workaround for random disconnections.
+  workaround for random disconnections. When the link is lost all the same, the PC calls
+  the controller back for about three minutes.
 - **Wake from sleep**: the Bluetooth adapter and paired controllers may wake the PC.
   This depends on the adapter, and does not work when the PC is fully off.
 - **Controllers turn off with the PC**: they are disconnected at shutdown.

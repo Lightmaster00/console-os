@@ -6,6 +6,11 @@ set -ouex pipefail
 cp -avf "/ctx/system_files"/. /
 chmod 0755 /usr/libexec/console-controllers /usr/libexec/console-borne /usr/libexec/console-sunshine /usr/libexec/console-resume
 
+# A controller whose Bluetooth link is lost (not one turned off) is called back by the PC:
+# a Switch Pro Controller stays on without coming back by itself. BlueZ does this for
+# headsets only, so controllers and keyboards (HID, 00001124) are added to its list.
+/ctx/bluetooth-policy.sh /etc/bluetooth/main.conf
+
 # Borne needs fusermount3 to play games from the network
 command -v fusermount3 || dnf5 install -y fuse3
 
