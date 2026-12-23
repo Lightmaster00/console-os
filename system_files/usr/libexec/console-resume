@@ -1,0 +1,15 @@
+#!/bin/sh
+# After waking from sleep: AMD GPUs can come back with their clock management
+# stuck, which gives stutter. Switching the performance level away and back to
+# "auto" makes the driver set it up again (writing "auto" alone does nothing when
+# it is already "auto").
+
+SYS_DRM="${SYS_DRM:-/sys/class/drm}"
+
+for level in "$SYS_DRM"/card*/device/power_dpm_force_performance_level; do
+    [ -w "$level" ] || continue
+    grep -q '^DRIVER=amdgpu$' "$(dirname "$level")/uevent" 2>/dev/null || continue
+    echo high >"$level" && sleep 1
+    echo auto >"$level" && echo "Reset clock management of $(dirname "$level")"
+done
+exit 0

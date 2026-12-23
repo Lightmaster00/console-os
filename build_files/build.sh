@@ -4,7 +4,7 @@ set -ouex pipefail
 
 # Copy our own files over the base image
 cp -avf "/ctx/system_files"/. /
-chmod 0755 /usr/libexec/console-controllers /usr/libexec/console-borne /usr/libexec/console-sunshine
+chmod 0755 /usr/libexec/console-controllers /usr/libexec/console-borne /usr/libexec/console-sunshine /usr/libexec/console-resume
 
 # Borne needs fusermount3 to play games from the network
 command -v fusermount3 || dnf5 install -y fuse3

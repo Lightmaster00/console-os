@@ -1,5 +1,5 @@
 [Unit]
-Description=Turn Bluetooth controllers off before sleep
+Description=Turn controllers off before sleep, set the GPU up again after it
 Before=sleep.target
 StopWhenUnneeded=yes
 
@@ -7,7 +7,10 @@ StopWhenUnneeded=yes
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/console-controllers suspend
+# Runs once the PC is awake again
+ExecStop=/usr/libexec/console-resume
 TimeoutStartSec=10
+TimeoutStopSec=10
 
 [Install]
 WantedBy=sleep.target
