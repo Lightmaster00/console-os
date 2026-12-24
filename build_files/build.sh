@@ -4,7 +4,8 @@ set -ouex pipefail
 
 # Copy our own files over the base image
 cp -avf "/ctx/system_files"/. /
-chmod 0755 /usr/libexec/console-controllers /usr/libexec/console-borne /usr/libexec/console-sunshine /usr/libexec/console-resume
+chmod 0755 /usr/libexec/console-controllers /usr/libexec/console-borne /usr/libexec/console-sunshine /usr/libexec/console-resume /usr/libexec/console-pads
+command -v python3
 
 # Borne needs fusermount3 to play games from the network
 command -v fusermount3 || dnf5 install -y fuse3
@@ -37,5 +38,6 @@ if command -v firewall-offline-cmd >/dev/null; then
 fi
 
 systemctl enable console-controllers.service
+systemctl enable console-pads.service
 systemctl enable console-controllers-sleep.service
 systemctl --global enable console-borne.service

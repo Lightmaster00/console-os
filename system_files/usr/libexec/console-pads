@@ -1,0 +1,157 @@
+#!/usr/bin/python3
+"""Nintendo Bluetooth controllers (Pro Controller, Joy-Con) behaving like on a Switch.
+
+  console-pads watch      Service: marks each controller as trusted so that HOME
+                          reconnects it, and puts it to sleep after IDLE_MINUTES
+                          without a button or stick being touched.
+  console-pads sleep-all  Puts every connected controller to sleep now (used before
+                          the PC sleeps or shuts down).
+
+A controller is put to sleep the way a Switch does it: subcommand 0x06 "set HCI
+state" with 0x00 "disconnect and sleep", in a 49-byte output report 0x01 with a
+neutral rumble. Only disconnecting it leaves it on, trying to reconnect.
+"""
+
+import glob
+import os
+import selectors
+import subprocess
+import sys
+import time
+
+SYS_INPUT = os.environ.get("SYS_INPUT", "/sys/class/input")
+DEV = os.environ.get("DEV", "/dev")
+BLUETOOTHCTL = os.environ.get("BLUETOOTHCTL", "bluetoothctl")
+IDLE_SECONDS = float(os.environ.get("IDLE_SECONDS", 60 * float(os.environ.get("IDLE_MINUTES", "10"))))
+SCAN_SECONDS = float(os.environ.get("SCAN_SECONDS", "5"))
+
+NINTENDO = "057e"
+PRODUCTS = {"2006", "2007", "2009"}  # Joy-Con L, Joy-Con R, Pro Controller
+SLEEP_REPORT = bytes([0x01, 0x00, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, 0x06, 0x00]).ljust(49, b"\0")
+
+
+def log(message):
+    print(message, flush=True)
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def controllers():
+    """The main input device of each Nintendo Bluetooth controller (not its motion sensor)."""
+    found = {}
+    for event in sorted(glob.glob(os.path.join(SYS_INPUT, "event*"))):
+        dev = os.path.join(event, "device")
+        if read(os.path.join(dev, "id/bustype")) != "0005":  # Bluetooth only
+            continue
+        if read(os.path.join(dev, "id/vendor")).lower() != NINTENDO:
+            continue
+        if read(os.path.join(dev, "id/product")).lower() not in PRODUCTS:
+            continue
+        if "imu" in read(os.path.join(dev, "name")).lower():
+            continue
+        hid = os.path.realpath(os.path.join(dev, "device"))
+        hidraws = glob.glob(os.path.join(hid, "hidraw", "hidraw*"))
+        found[os.path.basename(event)] = {
+            "name": read(os.path.join(dev, "name")),
+            "mac": read(os.path.join(dev, "uniq")).upper(),
+            "hidraw": os.path.join(DEV, os.path.basename(hidraws[0])) if hidraws else None,
+        }
+    return found
+
+
+def bluetoothctl(*args):
+    try:
+        subprocess.run([BLUETOOTHCTL, *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=15, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def put_to_sleep(pad):
+    if pad["hidraw"]:
+        try:
+            fd = os.open(pad["hidraw"], os.O_WRONLY)
+            try:
+                os.write(fd, SLEEP_REPORT)
+            finally:
+                os.close(fd)
+            log(f"Put {pad['name']} {pad['mac']} to sleep")
+        except OSError as error:
+            log(f"Could not put {pad['name']} {pad['mac']} to sleep: {error}")
+    if pad["mac"]:
+        time.sleep(1)
+        bluetoothctl("disconnect", pad["mac"])
+
+
+def sleep_all():
+    for pad in controllers().values():
+        put_to_sleep(pad)
+
+
+def watch():
+    log(f"Watching Nintendo controllers, sleep after {IDLE_SECONDS / 60:g} minutes idle")
+    selector = selectors.DefaultSelector()
+    watched = {}  # event name -> {"fd", "pad", "last"}
+    last_scan = 0.0
+    while True:
+        now = time.monotonic()
+        if now - last_scan >= SCAN_SECONDS:
+            last_scan = now
+            current = controllers()
+            for name in list(watched):
+                if name not in current:
+                    selector.unregister(watched[name]["fd"])
+                    os.close(watched[name]["fd"])
+                    del watched[name]
+            for name, pad in current.items():
+                if name in watched:
+                    continue
+                try:
+                    fd = os.open(os.path.join(DEV, "input", name), os.O_RDONLY | os.O_NONBLOCK)
+                except OSError as error:
+                    log(f"Cannot watch {pad['name']}: {error}")
+                    continue
+                selector.register(fd, selectors.EVENT_READ, name)
+                watched[name] = {"fd": fd, "pad": pad, "last": now, "asleep": False}
+                log(f"Watching {pad['name']} {pad['mac']}")
+                if pad["mac"]:
+                    # Trusted: BlueZ accepts the controller when HOME reconnects it,
+                    # and it may wake the PC from sleep
+                    bluetoothctl("trust", pad["mac"])
+                    bluetoothctl("wake", pad["mac"], "on")
+
+        for key, _ in selector.select(timeout=1):
+            entry = watched.get(key.data)
+            if not entry:
+                continue
+            try:
+                if os.read(key.fd, 4096):
+                    entry["last"] = time.monotonic()
+            except BlockingIOError:
+                pass
+            except OSError:
+                pass  # gone: dropped at the next scan
+
+        now = time.monotonic()
+        for entry in watched.values():
+            if not entry["asleep"] and now - entry["last"] >= IDLE_SECONDS:
+                entry["asleep"] = True
+                log(f"{entry['pad']['name']} {entry['pad']['mac']} idle")
+                put_to_sleep(entry["pad"])
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    if command == "watch":
+        watch()
+    elif command == "sleep-all":
+        sleep_all()
+    else:
+        print(__doc__.strip(), file=sys.stderr)
+        sys.exit(2)

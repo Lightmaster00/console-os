@@ -1,0 +1,14 @@
+[Unit]
+Description=Nintendo controllers: reconnect with HOME, sleep when idle
+Wants=bluetooth.service
+After=bluetooth.service
+
+[Service]
+# Minutes without a button or stick touched before a controller sleeps
+Environment=IDLE_MINUTES=10
+ExecStart=/usr/libexec/console-pads watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
